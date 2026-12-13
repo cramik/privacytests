@@ -1,0 +1,5 @@
+.analysis
+results
+artifacts
+**/node_modules
+.git

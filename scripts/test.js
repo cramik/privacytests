@@ -62,7 +62,14 @@ const deadlinePromise = async (name, promise, timeMs) => {
 
 // Reads the current git commit hash for this program in a string. Used
 // when reporting results, to make them easier to reproduce.
-const gitHash = () => execSync('git rev-parse HEAD', { cwd: __dirname }).toString().trim();
+const gitHash = () => {
+  try {
+    return execSync('git rev-parse HEAD', { cwd: __dirname }).toString().trim();
+  } catch (e) {
+    // Running from an exported tree (e.g. a Docker image) has no .git.
+    return 'unknown';
+  }
+};
 
 // Accepts a url string and a key and val to add search parameter.
 const addSearchParam = (url, key, val) => {

@@ -71,11 +71,10 @@ const setupCertificateWindows = async () => {
 const setupCertificate = async () => {
   if (os.platform() === 'darwin') {
     return setupCertificateDarwin();
-  } else if (os.platform() === 'win32') {
-    return setupCertificateWindows();
-  } else {
-    return setupCertificateNss();
   }
+  // Windows and Linux generate a throwaway CA. The NSS route needs certutil
+  // and a user NSS db; only the tracking-cookie proxy uses the CA anyway.
+  return generateCert();
 };
 
 module.exports = { setupCertificate };

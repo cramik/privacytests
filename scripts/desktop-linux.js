@@ -3,6 +3,7 @@ const { killProcessAndDescendants, browserProfilePath } = require('./utils');
 const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
+const { execSync } = childProcess;
 
 const linuxDefaultBrowserSettings = {
   brave: {
@@ -122,7 +123,7 @@ const standardFlags = {
       '--no-default-browser-check'
     ]
   },
-  firefox: { profile: '--profile ' },
+  firefox: { profile: '--profile' },
   webkit: { profile: '--profile ' }
 };
 
@@ -148,7 +149,11 @@ class DesktopBrowser {
   command () {
     const binary = path.normalize(this._defaults.command);
     const flags = [];
-    flags.push(this._flags.profile + this._profilePath);
+    if (this._flags.profile.includes('=')) {
+      flags.push(this._flags.profile + this._profilePath);
+    } else {
+      flags.push(this._flags.profile, this._profilePath);
+    }
     for (const flag of this._flags.other ?? []) {
       flags.push(flag);
     }
@@ -201,6 +206,30 @@ class DesktopBrowser {
     if (this._usingProxy !== globalProxyUsageEnabled) {
       await this.restart();
       this._usingProxy = globalProxyUsageEnabled;
+    }
+    // A second Firefox launch with the same profile cannot hand a URL to the
+    // running instance, so drive the address bar instead.
+    if (platform === 'linux' && this._defaults.basedOn === 'firefox') {
+      try {
+        let windowId = '';
+        for (let attempt = 0; attempt < 10 && !windowId; attempt++) {
+          windowId = execSync('xdotool search --onlyvisible --name Firefox | head -1')
+            .toString().trim();
+          if (!windowId) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
+        if (!windowId) {
+          throw new Error('no Firefox window found');
+        }
+        execSync(`xdotool windowfocus --sync ${windowId}`);
+        execSync(`xdotool key --window ${windowId} --clearmodifiers ctrl+l`);
+        execSync(`xdotool type --window ${windowId} --delay 10 -- ${JSON.stringify(url)}`);
+        execSync(`xdotool key --window ${windowId} Return`);
+        return;
+      } catch (e) {
+        console.warn('openUrl: xdotool failed, falling back to execFile', e.message);
+      }
     }
     const { binary, flags } = this.command();
     const extendedFlags = [...flags, url];
