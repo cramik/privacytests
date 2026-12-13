@@ -4,3 +4,4 @@
 .analysis/
 artifacts/
 lolifox_meta.json
+scripts/node_modules/
