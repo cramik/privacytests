@@ -222,10 +222,15 @@ class DesktopBrowser {
         if (!windowId) {
           throw new Error('no Firefox window found');
         }
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
         execSync(`xdotool windowfocus --sync ${windowId}`);
+        await wait(500);
         execSync(`xdotool key --window ${windowId} --clearmodifiers ctrl+l`);
-        execSync(`xdotool type --window ${windowId} --delay 10 -- ${JSON.stringify(url)}`);
+        await wait(300);
+        execSync(`xdotool type --window ${windowId} --delay 30 -- ${JSON.stringify(url)}`);
+        await wait(300);
         execSync(`xdotool key --window ${windowId} Return`);
+        await wait(1000);
         return;
       } catch (e) {
         console.warn('openUrl: xdotool failed, falling back to execFile', e.message);
