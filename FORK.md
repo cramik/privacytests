@@ -32,6 +32,22 @@ node test --browser=lolifox --out=../lolifox.json
 are included automatically. They are also in the `desktop-tests` and
 `single-browser-test` workflow matrices.
 
+## Published results
+
+A real run (Firefox 153.9 on Linux, categories `main,misc,https`) is published at
+<https://cramik.github.io/privacytests/>. To reproduce it:
+
+```
+docker build -t privacytests-linux -f .analysis/docker/Dockerfile .
+docker run --rm -e CI=true -v "$PWD/artifacts:/out" privacytests-linux bash -lc \
+  'Xvfb :99 & export DISPLAY=:99; sleep 2; cd /app/scripts; \
+   node test --browser=firefox --categories=main,misc,https --hurry --out=/tmp/out.json; \
+   cp /tmp/out.json /out/; cp /app/results/latest.html /out/'
+```
+
+`CI=true` skips the Chrome-based preview image. The DNS, device/screen/settings
+fingerprint and tracking-cookie categories need macOS and are not part of this run.
+
 ## Notes and limits
 
 - **Camoufox**: the current upstream zip contains `Camoucat.app` and the
