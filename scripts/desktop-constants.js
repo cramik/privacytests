@@ -88,16 +88,17 @@ const macOSdefaultBrowserSettings = {
     postLaunchDelay: 5000
   },
   lolifox: {
-    // Public downloads are paused (alpha builds go to Patreon supporters).
-    // Install Lolifox.app into /Applications by hand before running tests.
+    // Official downloads are paused. This is the October 2026 macOS build
+    // (Mullvad Browser fork) archived on archive.org. The DMG holds one .app
+    // bundle, so the installer finds it even if the bundle is renamed.
     name: 'Lolifox',
     binaryName: 'lolifox',
     privateFlag: 'private-window',
     basedOn: 'firefox',
     useOpen: true,
     relaunchBetweenFingerprintingDomains: true,
-    preinstalled: true,
     env: { MOZ_DISABLE_AUTO_SAFE_MODE: '1' },
+    dmgUrl: 'https://archive.org/download/lolifox-oct26/lolifox-macos.dmg',
     postLaunchDelay: 5000
   },
   mullvad: {

@@ -31,6 +31,7 @@ jobs:
           - firefox
           - helium
           - librewolf
+          - lolifox
           - mullvad
           - opera
           - safari

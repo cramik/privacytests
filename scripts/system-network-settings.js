@@ -15,6 +15,8 @@ An asterisk (*) denotes that a network service is disabled.
 `;
 */
 
+const isMac = process.platform === 'darwin';
+
 const run = (...args) => execSync(...args).toString();
 
 const getPreferredDevice = () => {
@@ -49,6 +51,10 @@ const getNetworkServices = () => {
 };
 
 const getPreferredNetworkService = memoize(() => {
+  // Proxy/DNS switching is macOS-only; other platforms run without it.
+  if (!isMac) {
+    return null;
+  }
   const preferredNetworkService = getNetworkServices()[getPreferredDevice()];
   if (preferredNetworkService === undefined) {
     throw new Error('Preferred network service not found. Is a VPN running?');
@@ -57,6 +63,9 @@ const getPreferredNetworkService = memoize(() => {
 });
 
 const getDNS = (networkService) => {
+  if (!isMac) {
+    return [];
+  }
   const response = run(`networksetup -getdnsservers "${networkService}"`);
   if (response.trim().startsWith('There aren\'t any DNS Servers set on')) {
     return [];
@@ -66,6 +75,9 @@ const getDNS = (networkService) => {
 };
 
 const setDNS = (networkService, dnsAddresses) => {
+  if (!isMac) {
+    return;
+  }
   console.log(`setting DNS addresses on ${networkService} to ${dnsAddresses}`);
   let addressCommands;
   if (dnsAddresses === undefined || (dnsAddresses && dnsAddresses.length === 0)) {
@@ -126,12 +138,18 @@ const getProxy = (networkService, type) => {
 };
 
 const setProxies = (networkService, settings) => {
+  if (!isMac) {
+    return;
+  }
   for (const type in settings) {
     setProxy(networkService, type, settings[type]);
   }
 };
 
 const getProxies = (networkService) => {
+  if (!isMac) {
+    return {};
+  }
   const types = ['ftp', 'web', 'secureweb', 'streaming', 'gopher', 'socksfirewall'];
   const result = {};
   for (const type of types) {

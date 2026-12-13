@@ -7,7 +7,7 @@ test targets:
 | --- | --- | --- | --- |
 | `camoufox` | Camoufox (upstream now ships `Camoucat.app`) | Firefox | GitHub release zip, unpacked by `desktop-install` |
 | `helium` | Helium | Chromium | GitHub release DMG |
-| `lolifox` | Lolifox | Firefox | Manual: put `Lolifox.app` in `/Applications` |
+| `lolifox` | Lolifox | Firefox | Archive.org DMG (October 2026 build) |
 | `tor-ublock` | Tor Browser with uBlock Origin | Firefox | Tor release DMG, plus a forced uBlock Origin policy |
 
 ## Run
@@ -24,7 +24,7 @@ node test --browser=helium --out=../helium.json
 node desktop-install tor-ublock
 node test --browser=tor-ublock --out=../tor-ublock.json
 
-# Lolifox: install the app by hand first.
+node desktop-install lolifox
 node test --browser=lolifox --out=../lolifox.json
 ```
 
@@ -37,9 +37,10 @@ are included automatically. They are also in the `desktop-tests` and
 - **Camoufox**: the current upstream zip contains `Camoucat.app` and the
   `camoucat` binary. The installer renames the bundle to `Camoufox.app` and the
   settings use `binaryName: 'camoucat'`.
-- **Lolifox**: public downloads are paused (December 2026). The settings mark it
-  as preinstalled, so tests fail with a clear "not installed" error until
-  `Lolifox.app` is in `/Applications`.
+- **Lolifox**: the official downloads are paused (December 2026). The installer
+  uses the October 2026 macOS build archived at
+  <https://archive.org/details/lolifox-oct26>. That build is unsigned and has no
+  notarization, so macOS may need `xattr -dr com.apple.quarantine` on the app.
 - **tor-ublock**: uBlock Origin is force-installed through
   `Contents/Resources/distribution/policies.json` inside a separate
   `Tor Browser uBlock.app` bundle. Plain `tor` runs stay unmodified. Tor Browser

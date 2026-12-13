@@ -64,11 +64,8 @@ const setupCertificateDarwin = async () => {
 };
 
 const setupCertificateWindows = async () => {
-  // const { keyPath, certPath } = await generateCert();
-  const certsDir = '/tmp/pto_certs';
-  const keyPath = path.join(certsDir, 'rootCA-key.pem');
-  const certPath = path.join(certsDir, 'rootCA.pem');
-  return { keyPath, certPath };
+  // Generate the self-signed CA the MITM proxy serves. Needs openssl on PATH.
+  return generateCert();
 };
 
 const setupCertificate = async () => {

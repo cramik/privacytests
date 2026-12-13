@@ -125,6 +125,9 @@ const getLeakyHosts = (sessionId) => hostsThatLeak[sessionId];
 
 // Stop the tracking cookie simulation.
 const stopMitmProxy = () => {
+  if (!server) {
+    return;
+  }
   server.stop();
 };
 

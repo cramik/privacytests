@@ -66,6 +66,18 @@ const windowsDefaultBrowserSettings = {
     privateFlag: 'private-window',
     basedOn: 'firefox'
   },
+  edge: {
+    command: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    name: 'Microsoft Edge',
+    privateFlag: 'inprivate',
+    basedOn: 'chromium'
+  },
+  firefox: {
+    command: `${process.env.LOCALAPPDATA}/Mozilla Firefox/firefox.exe`,
+    name: 'Firefox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
   helium: {
     command: `${process.env.LOCALAPPDATA}/Helium/Application/helium.exe`,
     name: 'Helium',
@@ -206,6 +218,28 @@ class DesktopBrowser {
   async restart () {
     await this.kill();
     await this.launch();
+  }
+
+  static async countActiveVpns () {
+    // VPN detection is macOS-only; Windows/Linux runs proceed unchecked.
+    return 0;
+  }
+
+  static async captureScreenshot (outputPath) {
+    // Best-effort: failure screenshots are diagnostic only.
+    try {
+      if (platform === 'win32') {
+        execSync(`powershell.exe -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; ` +
+          `$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; ` +
+          `$bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; ` +
+          `$g=[System.Drawing.Graphics]::FromImage($bmp); ` +
+          `$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); ` +
+          `$bmp.Save('${outputPath.replaceAll('\\', '/')}')"`);
+      }
+      console.log(`screenshot: wrote ${outputPath}`);
+    } catch (e) {
+      console.log('screenshot failed', e.message);
+    }
   }
 
   static async setGlobalProxyUsageEnabled (enabled, port = null) {
