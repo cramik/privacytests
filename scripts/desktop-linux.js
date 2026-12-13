@@ -25,6 +25,30 @@ const linuxDefaultBrowserSettings = {
     privateFlag: '--incognito-mode',
     basedOn: 'webkit'
   },
+  camoufox: {
+    command: '/opt/camoufox/camoufox-bin',
+    name: 'Camoufox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
+  helium: {
+    command: '/usr/bin/helium',
+    name: 'Helium',
+    privateFlag: 'incognito',
+    basedOn: 'chromium'
+  },
+  lolifox: {
+    command: '/usr/bin/lolifox',
+    name: 'Lolifox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
+  'tor-ublock': {
+    command: '/opt/tor-browser/Browser/firefox',
+    name: 'Tor Browser uBlock',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
   firefox: {
     command: '/snap/bin/firefox',
     env: { MOZ_DISABLE_AUTO_SAFE_MODE: '1' },
@@ -36,6 +60,30 @@ const linuxDefaultBrowserSettings = {
 };
 
 const windowsDefaultBrowserSettings = {
+  camoufox: {
+    command: `${process.env.LOCALAPPDATA}/Camoufox/camoucat.exe`,
+    name: 'Camoufox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
+  helium: {
+    command: `${process.env.LOCALAPPDATA}/Helium/Application/helium.exe`,
+    name: 'Helium',
+    privateFlag: 'incognito',
+    basedOn: 'chromium'
+  },
+  lolifox: {
+    command: `${process.env.LOCALAPPDATA}/Programs/Lolifox/lolifox.exe`,
+    name: 'Lolifox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
+  'tor-ublock': {
+    command: `${os.homedir()}/Desktop/Tor Browser/Browser/firefox.exe`,
+    name: 'Tor Browser uBlock',
+    privateFlag: 'private-window',
+    basedOn: 'firefox'
+  },
   brave: {
     command: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe',
     name: 'Brave Browser',
@@ -89,7 +137,7 @@ class DesktopBrowser {
     const binary = path.normalize(this._defaults.command);
     const flags = [];
     flags.push(this._flags.profile + this._profilePath);
-    for (const flag of this._flags.other) {
+    for (const flag of this._flags.other ?? []) {
       flags.push(flag);
     }
     if (this._incognito) {

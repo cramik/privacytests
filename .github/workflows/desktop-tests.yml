@@ -24,15 +24,18 @@ jobs:
       matrix:
         browser:
           - brave
+          - camoufox
           - chrome
           - duckduckgo
           - edge
           - firefox
+          - helium
           - librewolf
           - mullvad
           - opera
           - safari
           - tor
+          - tor-ublock
           - ungoogled
           - vivaldi
           - brave-nightly
@@ -63,6 +66,8 @@ jobs:
           - browser: tor
             incognito: on
           - browser: tor-nightly
+            incognito: on
+          - browser: tor-ublock
             incognito: on
           # STP currently ships only for macOS 26+ (arm + intel still give
           # two SKUs for device fingerprinting).
@@ -113,7 +118,7 @@ jobs:
           echo "RESULT_FILE=${RESULT_FILE}" >> "$GITHUB_ENV"
           node test --browser=${{ matrix.browser }}${{ matrix.incognito == 'on' && ' --incognito' || '' }}${{ matrix.tor == 'on' && ' --tor' || '' }} --runner=${{ matrix.repetitions.runner }} --out=../${RESULT_FILE}.json
           # Tor Browser has no distinct incognito mode; also include on the private-modes page.
-          if [ "${{ matrix.browser }}" = "tor" ] || [ "${{ matrix.browser }}" = "tor-nightly" ]; then
+          if [ "${{ matrix.browser }}" = "tor" ] || [ "${{ matrix.browser }}" = "tor-nightly" ] || [ "${{ matrix.browser }}" = "tor-ublock" ]; then
             cp "../${RESULT_FILE}.json" "../${RESULT_BROWSER}-private-${RESULT_REP}.json"
             cp "../${RESULT_FILE}.html" "../${RESULT_BROWSER}-private-${RESULT_REP}.html"
           fi

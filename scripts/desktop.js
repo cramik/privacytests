@@ -204,10 +204,10 @@ class DesktopBrowser {
         await fixZenPreferences(path.join(this._profilePath, 'prefs.js'));
       }
     }
-    if (this.browser === 'firefox' || this.browser === 'mullvad' || this.browser === 'librewolf') {
+    if (['firefox', 'mullvad', 'librewolf', 'camoufox', 'lolifox'].includes(this.browser)) {
       await fixFirefoxPreferences(path.join(this._profilePath, 'prefs.js'));
     }
-    if (this.browser === 'tor') {
+    if (this.browser === 'tor' || this.browser === 'tor-ublock') {
       await fixTorPreferences(path.join(this._profilePath, 'prefs.js'));
     }
     if (this.browser === 'safari') {

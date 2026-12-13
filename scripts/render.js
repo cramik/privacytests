@@ -609,7 +609,7 @@ const renderPage = async ({ dataFiles, aggregate }) => {
   // Tor Browser itself is always "private-browsing-like"; include it on
   // private-mode pages even though runs are not flagged --incognito/--tor.
   const incognito = results.all_tests.every(t =>
-    (t.incognito === true || t.tor === true || t.browser === 'tor'));
+    (t.incognito === true || t.tor === true || ['tor', 'tor-ublock'].includes(t.browser)));
   const basename = path.basename(resultsFilesJSON[0]);
   const extensions = basename.startsWith('extensions') ||
     results.all_tests.some(t => t.extension);

@@ -20,6 +20,7 @@ on:
           - baidu
           - brave
           - bromite
+          - camoufox
           - chrome
           - coccoc
           - cromite
@@ -27,7 +28,9 @@ on:
           - edge
           - firefox
           - focus
+          - helium
           - librewolf
+          - lolifox
           - mi
           - mull
           - mullvad
@@ -36,6 +39,7 @@ on:
           - safari
           - samsung
           - tor
+          - tor-ublock
           - uc
           - ungoogled
           - vivaldi

@@ -123,7 +123,8 @@ const resolveInstallSettings = (settings, nightly) => {
       directoryRelease: settings.directoryRelease,
       jsonRelease: settings.jsonRelease,
       pageRelease: settings.pageRelease,
-      sparkleRelease: settings.sparkleRelease
+      sparkleRelease: settings.sparkleRelease,
+      extensionPolicies: settings.extensionPolicies
     };
   }
   return {
@@ -137,7 +138,8 @@ const resolveInstallSettings = (settings, nightly) => {
     directoryRelease: settings.nightlyDirectoryRelease,
     jsonRelease: settings.nightlyJsonRelease,
     pageRelease: settings.nightlyPageRelease,
-    sparkleRelease: settings.nightlySparkleRelease
+    sparkleRelease: settings.nightlySparkleRelease,
+    extensionPolicies: settings.extensionPolicies
   };
 };
 
@@ -198,6 +200,44 @@ const findPkgInMount = (mountPoint) => {
   return null;
 };
 
+// Firefox-family browsers read enterprise policies from this folder inside
+// the app bundle. Used to force-install uBlock Origin for tor-ublock.
+const writeExtensionPolicies = (appBundle, policies) => {
+  const distributionDir = path.join(appBundle, 'Contents', 'Resources', 'distribution');
+  fs.mkdirSync(distributionDir, { recursive: true });
+  const file = path.join(distributionDir, 'policies.json');
+  fs.writeFileSync(file, JSON.stringify({ policies: { ExtensionSettings: policies } }, null, 2));
+  console.log(`Wrote extension policies to ${file}`);
+};
+
+const installFromZip = async (browserKey, installSettings, zipUrl) => {
+  const zipPath = path.join(os.tmpdir(), `${browserKey}.zip`);
+  const extractDir = path.join(os.tmpdir(), `${browserKey}_extract`);
+  try {
+    console.log(`Downloading ${browserKey} from ${zipUrl}`);
+    downloadFile(zipUrl, zipPath);
+    verifyInstaller(zipPath, 'ZIP');
+    await fsPromises.rm(extractDir, { recursive: true, force: true });
+    await fsPromises.mkdir(extractDir, { recursive: true });
+    execSync(`ditto -x -k "${zipPath}" "${extractDir}"`);
+
+    const appBundle = findAppBundle(extractDir, installSettings.appName);
+    const destApp = path.join(defaultAppDirectory, `${installSettings.appName}.app`);
+    if (fs.existsSync(destApp)) {
+      execSync(`rm -rf "${destApp}"`);
+    }
+    execSync(`cp -R "${appBundle}" "${destApp}"`);
+    execSync(`xattr -cr "${destApp}"`);
+    if (installSettings.extensionPolicies) {
+      writeExtensionPolicies(destApp, installSettings.extensionPolicies);
+    }
+    console.log(`Installed ${path.basename(destApp)} to ${defaultAppDirectory}`);
+  } finally {
+    await fsPromises.unlink(zipPath).catch(() => {});
+    await fsPromises.rm(extractDir, { recursive: true, force: true }).catch(() => {});
+  }
+};
+
 const installFromDmg = async (browserKey, installSettings) => {
   const dmgPath = path.join(os.tmpdir(), `${browserKey}.dmg`);
   const mountPoint = path.join(os.tmpdir(), `${browserKey}_mount`);
@@ -209,6 +249,10 @@ const installFromDmg = async (browserKey, installSettings) => {
     const dmgUrl = getDmgUrl(installSettings);
     if (!dmgUrl) {
       throw new Error(`No DMG URL configured for "${browserKey}"`);
+    }
+    if (/\.zip($|\?)/i.test(dmgUrl)) {
+      await installFromZip(browserKey, installSettings, dmgUrl);
+      return;
     }
     console.log(`Downloading ${browserKey} from ${dmgUrl}`);
     downloadFile(dmgUrl, dmgPath);
@@ -237,6 +281,9 @@ const installFromDmg = async (browserKey, installSettings) => {
       execSync(`rm -rf "${destApp}"`);
     }
     execSync(`cp -R "${appBundle}" "${destApp}"`);
+    if (installSettings.extensionPolicies) {
+      writeExtensionPolicies(destApp, installSettings.extensionPolicies);
+    }
     console.log(`Installed ${path.basename(destApp)} to ${defaultAppDirectory}`);
   } finally {
     if (mounted) {

@@ -10,6 +10,22 @@ const macOSdefaultBrowserSettings = {
     dmgUrl: 'https://laptop-updates.brave.com/latest/osx',
     nightlyDmgUrl: 'https://laptop-updates.brave.com/latest/osx/nightly'
   },
+  camoufox: {
+    // Camoufox was renamed Camoucat upstream; current macOS zips ship
+    // Camoucat.app. The installer unpacks the zip and renames the bundle.
+    name: 'Camoufox',
+    binaryName: 'camoucat',
+    privateFlag: 'private-window',
+    basedOn: 'firefox',
+    useOpen: true,
+    relaunchBetweenFingerprintingDomains: true,
+    env: { MOZ_DISABLE_AUTO_SAFE_MODE: '1' },
+    githubRelease: {
+      repo: 'daijro/camoufox',
+      assetPattern: '^(camoufox|camoucat)-.*-mac\\.{arch}\\.zip$'
+    },
+    postLaunchDelay: 5000
+  },
   chrome: {
     name: 'Google Chrome',
     nightlyName: 'Google Chrome Canary',
@@ -47,6 +63,15 @@ const macOSdefaultBrowserSettings = {
     nightlyDmgUrl: 'https://download.mozilla.org/?product=firefox-nightly-latest-ssl&os=osx&lang=en-US',
     postLaunchDelay: 5000
   },
+  helium: {
+    name: 'Helium',
+    privateFlag: 'incognito',
+    basedOn: 'chromium',
+    githubRelease: {
+      repo: 'imputnet/helium-macos',
+      assetPattern: '^helium_.*_{arch}-macos\\.dmg$'
+    }
+  },
   librewolf: {
     name: 'LibreWolf',
     binaryName: 'librewolf',
@@ -60,6 +85,19 @@ const macOSdefaultBrowserSettings = {
       apiUrl: 'https://librewolf.dev/api/v1/repos/librewolf/bsys6/releases/latest',
       assetPattern: '^librewolf-.*-macos-{arch}-package\\.dmg$'
     },
+    postLaunchDelay: 5000
+  },
+  lolifox: {
+    // Public downloads are paused (alpha builds go to Patreon supporters).
+    // Install Lolifox.app into /Applications by hand before running tests.
+    name: 'Lolifox',
+    binaryName: 'lolifox',
+    privateFlag: 'private-window',
+    basedOn: 'firefox',
+    useOpen: true,
+    relaunchBetweenFingerprintingDomains: true,
+    preinstalled: true,
+    env: { MOZ_DISABLE_AUTO_SAFE_MODE: '1' },
     postLaunchDelay: 5000
   },
   mullvad: {
@@ -120,6 +158,26 @@ const macOSdefaultBrowserSettings = {
     },
     nightlyJsonRelease: {
       url: 'https://aus1.torproject.org/torbrowser/update_3/alpha/download-macos.json'
+    }
+  },
+  'tor-ublock': {
+    // Tor Browser with uBlock Origin force-installed through an enterprise
+    // policy. It installs beside Tor Browser so plain tor runs stay clean.
+    name: 'Tor Browser uBlock',
+    binaryName: 'firefox',
+    useOpen: true,
+    relaunchBetweenFingerprintingDomains: true,
+    basedOn: 'firefox',
+    env: { MOZ_DISABLE_AUTO_SAFE_MODE: '1', MOZ_CRASHREPORTER_DISABLE: '1' },
+    postLaunchDelay: 10000,
+    extensionPolicies: {
+      'uBlock0@raymondhill.net': {
+        installation_mode: 'force_installed',
+        install_url: 'https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi'
+      }
+    },
+    jsonRelease: {
+      url: 'https://aus1.torproject.org/torbrowser/update_3/release/download-macos.json'
     }
   },
   ungoogled: {
