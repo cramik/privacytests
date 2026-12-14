@@ -149,10 +149,14 @@ class DesktopBrowser {
   command () {
     const binary = path.normalize(this._defaults.command);
     const flags = [];
-    if (this._flags.profile.includes('=')) {
-      flags.push(this._flags.profile + this._profilePath);
-    } else {
-      flags.push(this._flags.profile, this._profilePath);
+    // Lolifox keeps its own profile in /opt/lolifox/Data and starts a fresh
+    // one when a --profile path is passed, which reopens its setup wizard.
+    if (this._browser !== 'lolifox') {
+      if (this._flags.profile.includes('=')) {
+        flags.push(this._flags.profile + this._profilePath);
+      } else {
+        flags.push(this._flags.profile, this._profilePath);
+      }
     }
     for (const flag of this._flags.other ?? []) {
       flags.push(flag);
@@ -221,7 +225,9 @@ class DesktopBrowser {
           this._defaults.basedOn === 'firefox' ? 'Firefox' : 'Chromium'
         ].filter(Boolean).join('|');
         let windowId = '';
-        for (let attempt = 0; attempt < 10 && !windowId; attempt++) {
+        // Tor Browser needs longer than Firefox to map its first window.
+        const attempts = this._browser === 'tor-ublock' ? 45 : 10;
+        for (let attempt = 0; attempt < attempts && !windowId; attempt++) {
           windowId = execSync(`xdotool search --onlyvisible --name "(${windowNames})" | head -1`)
             .toString().trim();
           if (!windowId) {
