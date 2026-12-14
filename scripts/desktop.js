@@ -96,7 +96,10 @@ const fixTorPreferences = async (file) => {
   await setFirefoxPreferences(file, [
     ...firefoxPreferenceEntries(),
     ['torbrowser.settings.quickstart.enabled', true],
-    ['extensions.torlauncher.prompt_at_startup', false]
+    ['extensions.torlauncher.prompt_at_startup', false],
+    // The tests include plain-http pages on purpose.
+    ['dom.security.https_only_mode', false],
+    ['dom.security.https_only_mode.upgrade_local', false]
   ]);
   console.log('fixed Tor Browser preferences in', file);
 };

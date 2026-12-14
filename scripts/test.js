@@ -235,8 +235,11 @@ const openSessionUrl = (browserSession, url) => browserSession.browser.openUrl(
 // Open a page at url, and return the results once they are available.
 const runPageTest = async (browserSession, url, timeout) => {
   const sessionId = browserSession.websocket._sessionId;
-  log('runPageTest: waiting for result', { sessionId, url, timeout });
-  const nextItemPromise = nextBrowserValue(browserSession, timeout);
+  // Without a timeout a page that never answers waits forever and hides the
+  // failure. Allow an override for slow browsers.
+  const pageTimeoutMs = timeout ?? Number(process.env.PRIVACYTES_PAGE_TIMEOUT_MS || 180000);
+  log('runPageTest: waiting for result', { sessionId, url, timeout: pageTimeoutMs });
+  const nextItemPromise = nextBrowserValue(browserSession, pageTimeoutMs);
   try {
     await openSessionUrl(browserSession, url);
     log('runPageTest: opened url', { sessionId, url });

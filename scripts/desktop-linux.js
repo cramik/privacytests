@@ -248,6 +248,12 @@ class DesktopBrowser {
           throw new Error('no Firefox window found');
         }
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Tor Browser starts tor on its first launch. A URL typed before the
+        // circuit is up is lost, so wait once for the connection.
+        if (this._browser.startsWith('tor') && !this._torReady) {
+          await new Promise(resolve => setTimeout(resolve, 70000));
+          this._torReady = true;
+        }
         // Tor Browser shows its own Connect page first; typing a URL there is
         // lost. Wait until the page goes away.
         if (this._browser === 'tor-ublock') {
