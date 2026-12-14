@@ -157,6 +157,10 @@ class DesktopBrowser {
     for (const flag of this._flags.other ?? []) {
       flags.push(flag);
     }
+    // Containers without user namespaces need this; opt in only via env.
+    if (process.env.PRIVACYTES_NO_SANDBOX && this._defaults.basedOn === 'chromium') {
+      flags.push('--no-sandbox');
+    }
     if (this._incognito) {
       flags.push('--' + this._defaults.privacyFlags);
     }
@@ -213,7 +217,7 @@ class DesktopBrowser {
       try {
         let windowId = '';
         for (let attempt = 0; attempt < 10 && !windowId; attempt++) {
-          windowId = execSync('xdotool search --onlyvisible --name Firefox | head -1')
+          windowId = execSync('xdotool search --onlyvisible --name "(Firefox|Lolifox|Tor Browser)" | head -1')
             .toString().trim();
           if (!windowId) {
             await new Promise(resolve => setTimeout(resolve, 1000));
