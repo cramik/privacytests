@@ -90,18 +90,34 @@ const fixFirefoxPreferences = async (file) => {
   console.log('fixed Firefox preferences in', file);
 };
 
+// Direct mode runs Tor Browser without its tor daemon, on the plain network.
+// (PRIVACYTES_TOR_DIRECT=0 restores the stock Tor-routed behavior.)
+const torDirect = () => process.env.PRIVACYTES_TOR_DIRECT !== '0';
+
 const fixTorPreferences = async (file) => {
-  // Tor Browser starts and owns its own tor daemon through Tor Launcher. Do
-  // not preset a proxy here: Tor Launcher skips its start-up when it sees one.
-  await setFirefoxPreferences(file, [
+  const prefs = [
     ...firefoxPreferenceEntries(),
-    ['torbrowser.settings.quickstart.enabled', true],
     ['extensions.torlauncher.prompt_at_startup', false],
     // The tests include plain-http pages on purpose.
     ['dom.security.https_only_mode', false],
     ['dom.security.https_only_mode.upgrade_local', false]
-  ]);
-  console.log('fixed Tor Browser preferences in', file);
+  ];
+  if (torDirect()) {
+    prefs.push(
+      ['extensions.torlauncher.start_tor', false],
+      ['torbrowser.settings.quickstart.enabled', false],
+      ['browser.sessionstore.resume_from_crash', false],
+      ['network.dns.disabled', false],
+      ['network.proxy.type', 0],
+      ['network.proxy.socks', ' ']
+    );
+  } else {
+    // Tor Browser starts and owns its own tor daemon through Tor Launcher. Do
+    // not preset a proxy here: Tor Launcher skips its start-up when it sees one.
+    prefs.push(['torbrowser.settings.quickstart.enabled', true]);
+  }
+  await setFirefoxPreferences(file, prefs);
+  console.log(`fixed Tor Browser preferences in ${file} (direct=${torDirect()})`);
 };
 
 const fixSafari = (incognito, nightly) => {
@@ -400,4 +416,4 @@ class DesktopBrowser {
   }
 }
 
-module.exports = { DesktopBrowser };
+module.exports = { DesktopBrowser, fixTorPreferences, fixFirefoxPreferences };

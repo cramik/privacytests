@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const { killProcessAndDescendants, browserProfilePath } = require('./utils');
+const { fixTorPreferences, fixFirefoxPreferences } = require('./desktop');
 const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
@@ -130,6 +131,9 @@ const standardFlags = {
 let globalProxyUsageEnabled = false;
 let globalProxyPort = null;
 
+// Direct mode runs Tor Browser without tor (see fixTorPreferences).
+const torDirectPref = () => globalThis.process.env.PRIVACYTES_TOR_DIRECT !== '0';
+
 // Declares a class that represents a browser on Linux.
 class DesktopBrowser {
   constructor ({ browser, path, incognito, tor, nightly, appDir }) {
@@ -201,9 +205,39 @@ class DesktopBrowser {
     if (!clean && this._launched) {
       return;
     }
+    // In direct mode Tor Browser's first launch leaves a restored-connect tab
+    // (about:torconnect) in the profile; the second launch crashes on it
+    // ("Illegal load attempt of about:torconnect URL from webIsolated").
+    // Drop the saved session before every launch.
+    if (this._browser.startsWith('tor') && torDirectPref()) {
+      try {
+        const store = path.join(this._profilePath, 'sessionstore.jsonlz4');
+        if (fs.existsSync(store)) {
+          fs.unlinkSync(store);
+        }
+        const backups = path.join(this._profilePath, 'sessionstore-backups');
+        if (fs.existsSync(backups)) {
+          fs.rmSync(backups, { recursive: true, force: true });
+        }
+      } catch (e) { /* best effort */ }
+    }
+    // The macOS class writes these prefs at launch; the Linux class never
+    // did, so Tor Browser ran with none of its required settings.
+    if (this._browser === 'tor' || this._browser === 'tor-ublock') {
+      await fixTorPreferences(path.join(this._profilePath, 'prefs.js'));
+    } else if (this._defaults.basedOn === 'firefox') {
+      await fixFirefoxPreferences(path.join(this._profilePath, 'prefs.js'));
+    }
     const { binary, flags } = this.command();
-    const process = childProcess.execFile(binary, flags, { env: this.env() });
-    this._pids.add(process.pid);
+    const logFile = globalThis.process.env.PRIVACYTES_BROWSER_LOG;
+    const child = childProcess.execFile(binary, flags, { env: this.env() });
+    if (logFile) {
+      child.stdout?.on('data', d => fs.appendFileSync(logFile, `[${this._browser} out] ${d}`));
+      child.stderr?.on('data', d => fs.appendFileSync(logFile, `[${this._browser} err] ${d}`));
+      child.on('error', e => fs.appendFileSync(logFile, `[${this._browser}] error ${e.message}\n`));
+      child.on('exit', (code, signal) => fs.appendFileSync(logFile, `[${this._browser}] exit code=${code} signal=${signal}\n`));
+    }
+    this._pids.add(child.pid);
     this._launched = true;
   }
 
@@ -248,15 +282,29 @@ class DesktopBrowser {
           throw new Error('no Firefox window found');
         }
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Direct mode runs Tor Browser without tor (see fixTorPreferences):
+        // there is no circuit and no Connect page to wait for.
+        const direct = torDirectPref();
         // Tor Browser starts tor on its first launch. A URL typed before the
         // circuit is up is lost, so wait once for the connection.
-        if (this._browser.startsWith('tor') && !this._torReady) {
+        if (this._browser.startsWith('tor') && !direct && !this._torReady) {
           await new Promise(resolve => setTimeout(resolve, 70000));
           this._torReady = true;
         }
+        // Direct mode still starts branded Tor Browser windows late: the first
+        // window is blank and gets replaced. Wait for a titled window.
+        if (this._browser.startsWith('tor') && direct) {
+          for (let attempt = 0; attempt < 45; attempt++) {
+            const title = execSync(`xdotool getwindowname ${windowId}`).toString().trim();
+            if (title && title !== 'Tor Browser') {
+              break;
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
         // Tor Browser shows its own Connect page first; typing a URL there is
         // lost. Wait until the page goes away.
-        if (this._browser === 'tor-ublock') {
+        if (this._browser === 'tor-ublock' && !direct) {
           for (let attempt = 0; attempt < 60; attempt++) {
             const title = execSync(`xdotool getwindowname ${windowId}`).toString();
             if (!title.includes('Connect to Tor')) {
