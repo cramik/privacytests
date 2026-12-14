@@ -195,9 +195,16 @@ class DesktopBrowser {
   }
 
   async launch (clean = true) {
+    // macOS uses `open -a`, which only activates a running app. On Linux a
+    // second exec of the same profile opens a "Close <browser>" profile-lock
+    // dialog, so do nothing when the browser is already running.
+    if (!clean && this._launched) {
+      return;
+    }
     const { binary, flags } = this.command();
     const process = childProcess.execFile(binary, flags, { env: this.env() });
     this._pids.add(process.pid);
+    this._launched = true;
   }
 
   async version () {
@@ -225,8 +232,8 @@ class DesktopBrowser {
           this._defaults.basedOn === 'firefox' ? 'Firefox' : 'Chromium'
         ].filter(Boolean).join('|');
         let windowId = '';
-        // Tor Browser needs longer than Firefox to map its first window.
-        const attempts = this._browser === 'tor-ublock' ? 45 : 10;
+        // Branded Firefox builds (Tor, Lolifox) map their window later.
+        const attempts = this._defaults.basedOn === 'firefox' ? 45 : 10;
         for (let attempt = 0; attempt < attempts && !windowId; attempt++) {
           windowId = execSync(`xdotool search --onlyvisible --name "(${windowNames})" | head -1`)
             .toString().trim();
@@ -238,6 +245,17 @@ class DesktopBrowser {
           throw new Error('no Firefox window found');
         }
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Tor Browser shows its own Connect page first; typing a URL there is
+        // lost. Wait until the page goes away.
+        if (this._browser === 'tor-ublock') {
+          for (let attempt = 0; attempt < 60; attempt++) {
+            const title = execSync(`xdotool getwindowname ${windowId}`).toString();
+            if (!title.includes('Connect to Tor')) {
+              break;
+            }
+            await wait(2000);
+          }
+        }
         execSync(`xdotool windowfocus --sync ${windowId}`);
         await wait(500);
         execSync(`xdotool key --window ${windowId} --clearmodifiers ctrl+l`);
@@ -248,6 +266,11 @@ class DesktopBrowser {
         await wait(1000);
         return;
       } catch (e) {
+        // A fallback launch with the same profile opens a profile-lock dialog
+        // in branded Firefox builds, which then blocks every later page.
+        if (platform === 'linux') {
+          throw e;
+        }
         console.warn('openUrl: xdotool failed, falling back to execFile', e.message);
       }
     }
@@ -262,6 +285,7 @@ class DesktopBrowser {
       killProcessAndDescendants(pid);
     }
     this._pids.clear();
+    this._launched = false;
   }
 
   async restart () {
