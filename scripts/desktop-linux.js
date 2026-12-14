@@ -234,7 +234,9 @@ class DesktopBrowser {
         ].filter(Boolean).join('|');
         let windowId = '';
         // Branded Firefox builds (Tor, Lolifox) map their window later.
-        const attempts = this._defaults.basedOn === 'firefox' ? 45 : 10;
+        const attempts = this._browser.startsWith('tor')
+          ? 120
+          : (this._defaults.basedOn === 'firefox' ? 45 : 10);
         for (let attempt = 0; attempt < attempts && !windowId; attempt++) {
           windowId = execSync(`xdotool search --onlyvisible --name "(${windowNames})" | head -1`)
             .toString().trim();

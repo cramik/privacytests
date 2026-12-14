@@ -240,7 +240,13 @@ const runPageTest = async (browserSession, url, timeout) => {
   try {
     await openSessionUrl(browserSession, url);
     log('runPageTest: opened url', { sessionId, url });
-    const result = await nextItemPromise;
+    // Progress line so a slow page (Tor) is visible in the log.
+    const started = Date.now();
+    const progress = setInterval(() => {
+      log('runPageTest: still waiting', { url, seconds: Math.round((Date.now() - started) / 1000) });
+    }, 15000);
+    progress.unref();
+    const result = await nextItemPromise.finally(() => clearInterval(progress));
     log('runPageTest: received result', { sessionId, url });
     return result;
   } catch (e) {

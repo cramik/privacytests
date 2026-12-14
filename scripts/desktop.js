@@ -91,20 +91,10 @@ const fixFirefoxPreferences = async (file) => {
 };
 
 const fixTorPreferences = async (file) => {
-  // macOS Tor Browser starts its own tor daemon through Tor Launcher. On
-  // Linux the tests start tor separately, so point the browser at it.
-  const proxyEntries = process.platform === 'linux'
-    ? [
-      ['network.proxy.type', 1],
-      ['network.proxy.socks', '127.0.0.1'],
-      ['network.proxy.socks_port', 9150],
-      ['network.proxy.socks_remote_dns', true],
-      ['network.proxy.allow_hijacking_localhost', true]
-    ]
-    : [];
+  // Tor Browser starts and owns its own tor daemon through Tor Launcher. Do
+  // not preset a proxy here: Tor Launcher skips its start-up when it sees one.
   await setFirefoxPreferences(file, [
     ...firefoxPreferenceEntries(),
-    ...proxyEntries,
     ['torbrowser.settings.quickstart.enabled', true],
     ['extensions.torlauncher.prompt_at_startup', false]
   ]);
