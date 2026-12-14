@@ -229,6 +229,7 @@ class DesktopBrowser {
       try {
         const windowNames = [
           this._defaults.name,
+          this._browser.startsWith('tor') ? 'Tor Browser' : null,
           this._defaults.basedOn === 'firefox' ? 'Firefox' : 'Chromium'
         ].filter(Boolean).join('|');
         let windowId = '';
