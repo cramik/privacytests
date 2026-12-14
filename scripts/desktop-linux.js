@@ -211,13 +211,18 @@ class DesktopBrowser {
       await this.restart();
       this._usingProxy = globalProxyUsageEnabled;
     }
-    // A second Firefox launch with the same profile cannot hand a URL to the
-    // running instance, so drive the address bar instead.
-    if (platform === 'linux' && this._defaults.basedOn === 'firefox') {
+    // A second launch with the same profile does not hand a URL to the running
+    // instance on Linux: Firefox cannot, and Chromium says "Opening in existing
+    // browser session" without opening the page. Drive the address bar instead.
+    if (platform === 'linux') {
       try {
+        const windowNames = [
+          this._defaults.name,
+          this._defaults.basedOn === 'firefox' ? 'Firefox' : 'Chromium'
+        ].filter(Boolean).join('|');
         let windowId = '';
         for (let attempt = 0; attempt < 10 && !windowId; attempt++) {
-          windowId = execSync('xdotool search --onlyvisible --name "(Firefox|Lolifox|Tor Browser)" | head -1')
+          windowId = execSync(`xdotool search --onlyvisible --name "(${windowNames})" | head -1`)
             .toString().trim();
           if (!windowId) {
             await new Promise(resolve => setTimeout(resolve, 1000));
